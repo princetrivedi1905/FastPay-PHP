@@ -1,0 +1,5 @@
+body { font-family: Arial, sans-serif; background: #f4f4f4; text-align: center; }
+.hero { padding: 50px; }
+.btn { padding: 10px 20px; background: #007bff; color: #fff; text-decoration: none; margin: 5px; border-radius: 5px; }
+form { margin: 50px auto; width: 300px; display: flex; flex-direction: column; }
+input, button { margin: 5px; padding: 10px; }
