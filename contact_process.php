@@ -1,20 +1,39 @@
 <?php
-include "db.php";
+// For development only – shows errors
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
-if ($_SERVER['REQUEST_METHOD'] == "POST") {
-    $name = mysqli_real_escape_string($conn, $_POST['name']);
-    $email = mysqli_real_escape_string($conn, $_POST['email']);
-    $message = mysqli_real_escape_string($conn, $_POST['message']);
+include 'config.php'; // Your DB connection file
 
-    if (!empty($name) && !empty($email) && !empty($message)) {
-        $query = "INSERT INTO messages (name, email, message) VALUES ('$name', '$email', '$message')";
-        if (mysqli_query($conn, $query)) {
-            echo "<script>alert('✅ Message sent successfully!'); window.location.href='index.php#contact';</script>";
-        } else {
-            echo "<script>alert('❌ Something went wrong.'); window.location.href='index.php#contact';</script>";
-        }
-    } else {
-        echo "<script>alert('⚠ Please fill all fields.'); window.location.href='index.php#contact';</script>";
+// Check if form submitted
+if($_SERVER['REQUEST_METHOD'] == 'POST'){
+
+    // Get form values
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $subject = trim($_POST['subject'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+
+    // Validate required fields
+    if($name == '' || $email == '' || $subject == '' || $message == ''){
+        echo "Please fill all fields.";
+        exit;
     }
+
+    // Insert message into DB (prepared statement)
+    $stmt = $conn->prepare("INSERT INTO messages (name, email, subject, message) VALUES (?, ?, ?, ?)");
+    $stmt->bind_param("ssss", $name, $email, $subject, $message);
+
+    if($stmt->execute()){
+        echo "Message sent successfully!";
+    } else {
+        echo "Something went wrong. Please try again.";
+    }
+
+    $stmt->close();
+    $conn->close();
+
+} else {
+    echo "Invalid request.";
 }
 ?>

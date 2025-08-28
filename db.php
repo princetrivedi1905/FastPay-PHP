@@ -1,10 +1,10 @@
 <?php
 $host = "localhost";
-$user = "root";
-$pass = "";
-$dbname = "fastpay";
+$user = "root"; // phpMyAdmin username
+$pass = "";     // phpMyAdmin password (xampp default = blank)
+$db   = "fastpay_db"; // 👈 your database
 
-$conn = new mysqli($host, $user, $pass, $dbname);
+$conn = new mysqli($host, $user, $pass, $db);
 
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);

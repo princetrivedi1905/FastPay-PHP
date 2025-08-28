@@ -15,7 +15,6 @@
       align-items: center;
       overflow: hidden;
     }
-
     /* Neon floating background */
     .glow {
       position: absolute;
@@ -24,7 +23,7 @@
       background: #00c6ff;
       filter: blur(200px);
       border-radius: 50%;
-      animation: float 6s ease-in-out infinite;
+      animation: float 6s ease-in-out infinite, rotate 25s linear infinite;
     }
     .glow:nth-child(2) {
       background: #0072ff;
@@ -35,6 +34,10 @@
     @keyframes float {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-40px); }
+    }
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     .form-container {
@@ -55,9 +58,14 @@
       to { opacity: 1; transform: scale(1);}
     }
 
+    .form-container h1 {
+      color: #fff;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
     .form-container h2 {
       margin-bottom: 20px;
-      font-size: 28px;
+      font-size: 24px;
       font-weight: bold;
       color: #00eaff;
     }
@@ -104,17 +112,37 @@
       font-weight: bold;
     }
   </style>
+  <script>
+    function validateForm() {
+      const pass = document.getElementById("password").value;
+      const confirmPass = document.getElementById("confirm_password").value;
+
+      // Password strength check
+      const regex = /^(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/;
+      if (!regex.test(pass)) {
+        alert("Password must be at least 8 characters, include 1 number and 1 special character.");
+        return false;
+      }
+      if (pass !== confirmPass) {
+        alert("Passwords do not match!");
+        return false;
+      }
+      return true;
+    }
+  </script>
 </head>
 <body>
   <div class="glow"></div>
   <div class="glow"></div>
   
   <div class="form-container">
+    <h1>⚡ FastPay</h1>
     <h2>Create Account 🚀</h2>
-    <form action="signup_process.php" method="POST">
+    <form action="signup_process.php" method="POST" onsubmit="return validateForm();">
       <input type="text" name="name" placeholder="Full Name" required>
       <input type="email" name="email" placeholder="Email Address" required>
-      <input type="password" name="password" placeholder="Password" required>
+      <input type="password" name="password" id="password" placeholder="Password" required>
+      <input type="password" name="confirm_password" id="confirm_password" placeholder="Confirm Password" required>
       <button type="submit">Sign Up</button>
     </form>
     <p>Already have an account? <a href="login.php">Login</a></p>

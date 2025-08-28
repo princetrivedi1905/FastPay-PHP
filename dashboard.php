@@ -1,93 +1,121 @@
 <?php
 session_start();
+include("db.php");
+
 if (!isset($_SESSION['user_id'])) {
-    header("Location: login.html");
+    header("Location: login.php");
     exit();
 }
-?>
 
+$user_id = $_SESSION['user_id'];
+
+// Wallet balance
+$balance_res = $conn->query("SELECT balance FROM users WHERE id='$user_id'");
+$user = $balance_res->fetch_assoc();
+$wallet_balance = $user['balance'];
+
+// Transactions
+$transactions = $conn->query("SELECT * FROM transactions WHERE user_id='$user_id' ORDER BY id DESC LIMIT 5");
+
+// Notifications
+$notify = $conn->query("SELECT * FROM notifications WHERE user_id='$user_id' ORDER BY created_at DESC LIMIT 5");
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>FastPay Dashboard</title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #0f2027; margin: 0; padding: 0; color: #fff; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: #203a43; }
+    .topbar h2 { margin: 0; color: #00eaff; }
+    .container { max-width: 900px; margin: 40px auto; padding: 20px; text-align: center; }
+    .wallet, .transactions, .notifications { background: #1b2735; padding: 20px; border-radius: 15px; margin-bottom: 25px; }
+    .wallet-balance { font-size: 28px; margin: 15px 0; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { padding: 12px; text-align: center; }
+    th { background: #203a43; color: #00eaff; }
+    tr:nth-child(even) { background: #2c3e50; }
+
+    /* Buttons */
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+      color: white;
+    }
+    .btn-add { background: linear-gradient(90deg,#00c6ff,#0072ff); }
+    .btn-transfer { background: linear-gradient(90deg,#ff6a00,#ee0979); }
+    .btn-history { background: linear-gradient(90deg,#00b09b,#96c93d); }
+    .btn-excel { background: linear-gradient(90deg,#11998e,#38ef7d); }
+    .btn-pdf { background: linear-gradient(90deg,#f7971e,#ffd200); }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+  </style>
 </head>
-<body class="bg-gray-100 font-sans">
+<body>
+  <!-- Topbar -->
+  <div class="topbar">
+    <h2>Welcome, <?php echo $_SESSION['user_name']; ?> 👋</h2>
+    <form action="logout.php" method="POST" style="margin:0;">
+      <button type="submit" class="btn-logout" style="background:#e74c3c;">Logout</button>
+    </form>
+  </div>
 
-  <!-- Navbar -->
-  <nav class="bg-indigo-600 p-4 flex justify-between items-center text-white shadow">
-    <h1 class="text-xl font-bold">⚡ FastPay</h1>
-    <a href="logout.php" class="bg-red-500 px-4 py-2 rounded hover:bg-red-600">Logout</a>
-  </nav>
-
-  <div class="flex">
-    <!-- Sidebar -->
-    <aside class="w-60 bg-white shadow-md h-screen p-5">
-      <ul class="space-y-3">
-        <li><a href="#" class="block py-2 px-3 rounded hover:bg-indigo-100">🏠 Dashboard</a></li>
-        <li><a href="#" class="block py-2 px-3 rounded hover:bg-indigo-100">💳 Transactions</a></li>
-        <li><a href="#" class="block py-2 px-3 rounded hover:bg-indigo-100">➕ Add Money</a></li>
-        <li><a href="#" class="block py-2 px-3 rounded hover:bg-indigo-100">📩 Send Money</a></li>
-        <li><a href="#" class="block py-2 px-3 rounded hover:bg-indigo-100">⚙ Settings</a></li>
+  <div class="container">
+    <!-- Notifications -->
+    <div class="notifications">
+      <h3>🔔 Notifications</h3>
+      <ul style="list-style:none; padding:0;">
+        <?php if ($notify->num_rows > 0): ?>
+          <?php while($n = $notify->fetch_assoc()): ?>
+            <li>👉 <?= $n['message'] ?> <br><small style="color:#9ca3af;">(<?= $n['created_at'] ?>)</small></li>
+          <?php endwhile; ?>
+        <?php else: ?>
+          <li>No notifications yet.</li>
+        <?php endif; ?>
       </ul>
-    </aside>
+    </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 p-6">
-      <h2 class="text-2xl font-bold mb-6">Welcome, <?php echo $_SESSION['user_name']; ?> 👋</h2>
-
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div class="bg-white shadow rounded p-5">
-          <p class="text-gray-500">Wallet Balance</p>
-          <h3 class="text-2xl font-bold text-green-600">₹12,540</h3>
-        </div>
-        <div class="bg-white shadow rounded p-5">
-          <p class="text-gray-500">Transactions</p>
-          <h3 class="text-2xl font-bold text-blue-600">256</h3>
-        </div>
-        <div class="bg-white shadow rounded p-5">
-          <p class="text-gray-500">Rewards</p>
-          <h3 class="text-2xl font-bold text-yellow-500">₹1,200</h3>
-        </div>
+    <!-- Wallet -->
+    <div class="wallet">
+      <h3>💳 Wallet Balance</h3>
+      <div class="wallet-balance">₹<?php echo number_format($wallet_balance, 2); ?></div>
+      
+      <!-- Buttons Row -->
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:15px;">
+        <a href="addmoney.php"><button class="btn-add">➕ Add Money</button></a>
+        <a href="transfer.php"><button class="btn-transfer">📤 Transfer Money</button></a>
+        <a href="history.php"><button class="btn-history">📜 History</button></a>
+        <a href="export_excel.php"><button class="btn-excel">📊 Export Excel</button></a>
+        <a href="export_pdf.php"><button class="btn-pdf">📝 Export PDF</button></a>
       </div>
+    </div>
 
-      <!-- Transaction History -->
-      <div class="bg-white shadow rounded p-5">
-        <h3 class="text-lg font-semibold mb-4">Recent Transactions</h3>
-        <table class="w-full text-left border">
-          <thead>
-            <tr class="bg-gray-200 text-gray-700">
-              <th class="p-3">Date</th>
-              <th class="p-3">Description</th>
-              <th class="p-3">Amount</th>
-              <th class="p-3">Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="p-3">2025-08-14</td>
-              <td class="p-3">Added money</td>
-              <td class="p-3 text-green-600">+ ₹500</td>
-              <td class="p-3">Credit</td>
-            </tr>
-            <tr class="bg-gray-50">
-              <td class="p-3">2025-08-15</td>
-              <td class="p-3">Sent to Janak Bhai</td>
-              <td class="p-3 text-red-600">- ₹300</td>
-              <td class="p-3">Debit</td>
-            </tr>
-            <tr>
-              <td class="p-3">2025-08-16</td>
-              <td class="p-3">Cashback Reward</td>
-              <td class="p-3 text-green-600">+ ₹50</td>
-              <td class="p-3">Credit</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
+    <!-- Transactions -->
+    <div class="transactions">
+      <h3>📜 Recent Transactions</h3>
+      <table>
+        <tr>
+          <th>ID</th><th>Type</th><th>Amount</th><th>Date</th>
+        </tr>
+        <?php while($txn = $transactions->fetch_assoc()): ?>
+        <tr>
+          <td><?= $txn['id'] ?></td>
+          <td><?= ucfirst($txn['type']) ?></td>
+          <td>₹<?= $txn['amount'] ?></td>
+          <td><?= $txn['created_at'] ?></td>
+        </tr>
+        <?php endwhile; ?>
+      </table>
+    </div>
   </div>
 </body>
 </html>
