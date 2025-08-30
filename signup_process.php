@@ -1,5 +1,6 @@
 <?php
 include("db.php"); // Database connection
+session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $name = trim($_POST['name']);
@@ -39,7 +40,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->bind_param("sss", $name, $email, $hashedPassword);
 
     if ($stmt->execute()) {
-        echo "<script>alert('Signup successful! You can login now.'); window.location.href='login.php';</script>";
+        // Get new user ID
+        $user_id = $stmt->insert_id;
+
+        // Add wallet entry with ₹2500 balance
+        $wallet = $conn->prepare("INSERT INTO wallet (user_id, balance) VALUES (?, 2500)");
+        $wallet->bind_param("i", $user_id);
+        $wallet->execute();
+        $wallet->close();
+
+        // Add welcome bonus transaction
+        $txn = $conn->prepare("INSERT INTO transactions (user_id, type, amount, description) 
+                               VALUES (?, 'credit', 2500, 'Welcome Bonus')");
+        $txn->bind_param("i", $user_id);
+        $txn->execute();
+        $txn->close();
+
+        echo "<script>alert('Signup successful! Welcome bonus ₹2500 added. Please login.'); window.location.href='login.php';</script>";
     } else {
         echo "Error: " . $stmt->error;
     }
