@@ -1,12 +1,11 @@
 <?php
-$servername = "localhost";
-$username = "root";
-$password = ""; // xampp ma usually blank
-$dbname = "fastpay_db";
+$host = "localhost";   // XAMPP ma hamesha localhost
+$user = "root";        // default username
+$pass = "";            // default password blank
+$db   = "fastpay_db";  // phpMyAdmin ma banavelu database name
 
-$conn = new mysqli($servername, $username, $password, $dbname);
+$conn = new mysqli($host, $user, $pass, $db);
 
-// Check connection
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }

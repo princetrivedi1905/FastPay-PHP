@@ -31,9 +31,8 @@ if(isset($_POST['add_money'])){
 
     if($amount > 0){
         // Update wallet
-        $stmt = $conn->prepare("INSERT INTO users (id, balance) VALUES (?, ?) 
-            ON DUPLICATE KEY UPDATE balance = balance + ?");
-        $stmt->bind_param("idd", $user_id, $amount, $amount);
+        $stmt = $conn->prepare("UPDATE users SET balance = balance + ? WHERE id = ?");
+        $stmt->bind_param("di", $amount, $user_id);
         $stmt->execute();
 
         // Record transaction
@@ -117,21 +116,32 @@ input { padding:8px; border-radius:6px; border:none; width:200px; }
     </ul>
   </div>
 
-<div class="wallet">
-    <h3>💳 Wallet Balance</h3>
-    <div class="wallet-balance">₹<?php echo number_format($wallet_balance, 2); ?></div>
-    
-    <!-- Buttons row add karo niche aa line -->
-    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:15px;">
-        <a href="addmoney.php"><button class="btn-add">➕ Add Money</button></a>
-        <a href="transfer.php"><button class="btn-transfer">📤 Transfer Money</button></a>
-        <a href="history.php"><button class="btn-history">📜 History</button></a>
-        <a href="export_excel.php"><button class="btn-excel">📊 Export Excel</button></a>
-        <a href="export_pdf.php"><button class="btn-pdf">📝 Export PDF</button></a>
-    </div>
-</div>
+  <!-- ===== WALLET SECTION ===== -->
+  <div class="wallet">
+      <h3>💳 Wallet Balance</h3>
+      <div class="wallet-balance">₹<?php echo number_format($wallet_balance, 2); ?></div>
 
+      <!-- Inline Add Money Form -->
+      <form method="POST" style="margin-top:15px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <input type="number" name="amount" placeholder="Enter amount" required step="0.01" min="1">
+          <input type="text" name="description" placeholder="Description" required>
+          <button type="submit" name="add_money" class="btn-add">➕ Add Money</button>
+      </form>
 
+      <!-- Success / Error message -->
+      <?php if(!empty($add_money_msg)): ?>
+          <div class="msg"><?= $add_money_msg ?></div>
+      <?php endif; ?>
+
+      <!-- Action Buttons -->
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:15px;">
+          <a href="transfer.php"><button class="btn-transfer">📤 Transfer Money</button></a>
+          <a href="history.php"><button class="btn-history">📜 History</button></a>
+          <a href="export_excel.php"><button class="btn-excel">📊 Export Excel</button></a>
+          <a href="export_pdf.php"><button class="btn-pdf">📝 Export PDF</button></a>
+      </div>
+  </div>
+  <!-- ===== END WALLET SECTION ===== -->
 
   <!-- Transactions -->
   <div class="transactions">

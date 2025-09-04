@@ -2,23 +2,23 @@
 header("Content-Type: application/json");
 include __DIR__ . "/config.php";
 
-// JSON / Form data fetch
-$input = json_decode(file_get_contents("php://input"), true);
-
 $code = null;
 $user_id = null;
 
-// Case 1: JSON body
+// ✅ Fetch JSON body
+$input = json_decode(file_get_contents("php://input"), true);
+
 if ($input && isset($input['code']) && isset($input['user_id'])) {
-    $code = $input['code'];
-    $user_id = $input['user_id'];
+    $code = trim($input['code']);
+    $user_id = intval($input['user_id']);
 }
-// Case 2: x-www-form-urlencoded / form-data
+// ✅ Fallback for POST form
 elseif (isset($_POST['code']) && isset($_POST['user_id'])) {
-    $code = $_POST['code'];
-    $user_id = $_POST['user_id'];
+    $code = trim($_POST['code']);
+    $user_id = intval($_POST['user_id']);
 }
 
+// ✅ Validate input
 if (empty($code) || empty($user_id)) {
     echo json_encode([
         "status" => "error",
@@ -27,9 +27,13 @@ if (empty($code) || empty($user_id)) {
     exit;
 }
 
-// Voucher check
-$res = $conn->query("SELECT * FROM vouchers WHERE code='$code' AND status='unused' LIMIT 1");
-if ($res->num_rows == 0) {
+// ✅ Check voucher (prepared statement)
+$stmt = $conn->prepare("SELECT * FROM vouchers WHERE code=? AND status='unused' LIMIT 1");
+$stmt->bind_param("s", $code);
+$stmt->execute();
+$res = $stmt->get_result();
+
+if ($res->num_rows === 0) {
     echo json_encode([
         "status" => "error",
         "message" => "Invalid or already used voucher"
@@ -38,21 +42,42 @@ if ($res->num_rows == 0) {
 }
 
 $voucher = $res->fetch_assoc();
-$amount = $voucher['amount'];
+$amount = floatval($voucher['amount']);
 
-// Update voucher
-$conn->query("UPDATE vouchers SET status='used', user_id='$user_id', used_at=NOW() WHERE id=" . $voucher['id']);
+// ✅ Begin transaction
+$conn->begin_transaction();
 
-// Update wallet balance
-$conn->query("UPDATE users SET balance = balance + $amount WHERE id='$user_id'");
+try {
+    // Update voucher
+    $stmt = $conn->prepare("UPDATE vouchers SET status='used', user_id=?, used_at=NOW() WHERE id=?");
+    $stmt->bind_param("ii", $user_id, $voucher['id']);
+    $stmt->execute();
 
-// Add transaction
-$conn->query("INSERT INTO transactions (user_id, type, amount, created_at) VALUES ('$user_id','credit','$amount',NOW())");
+    // Update user wallet
+    $stmt = $conn->prepare("UPDATE users SET balance = balance + ? WHERE id=?");
+    $stmt->bind_param("di", $amount, $user_id);
+    $stmt->execute();
 
-// Response
-echo json_encode([
-    "status" => "success",
-    "message" => "Voucher redeemed successfully",
-    "amount" => $amount
-]);
+    // Add transaction
+    $stmt = $conn->prepare("INSERT INTO transactions (user_id, type, amount, created_at) VALUES (?,?,?,NOW())");
+    $type = 'credit';
+    $stmt->bind_param("isd", $user_id, $type, $amount);
+    $stmt->execute();
+
+    // ✅ Commit transaction
+    $conn->commit();
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "Voucher redeemed successfully",
+        "amount" => $amount
+    ]);
+
+} catch (Exception $e) {
+    $conn->rollback();
+    echo json_encode([
+        "status" => "error",
+        "message" => "Something went wrong: " . $e->getMessage()
+    ]);
+}
 ?>
